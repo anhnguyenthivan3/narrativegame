@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Your Own Netflix Movie</title>
+  <style>
+    :root {
+      --bg: #080808;
+      --panel: #141414;
+      --panel-2: #202020;
+      --text: #ffffff;
+      --muted: #b3b3b3;
+      --red: #e50914;
+      --red-dark: #b20710;
+      --border: rgba(255,255,255,.16);
+      --soft: rgba(255,255,255,.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(229,9,20,.15), transparent 28rem),
+        linear-gradient(180deg, #111 0%, var(--bg) 45%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 52px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .logo {
+      color: var(--red);
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+
+    .scene-pill {
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: .9rem;
+      background: rgba(0,0,0,.35);
+    }
+
+    .progress {
+      height: 5px;
+      margin-bottom: 28px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--soft);
+    }
+
+    .progress > div {
+      height: 100%;
+      width: 0;
+      background: var(--red);
+      transition: width .45s ease;
+    }
+
+    .screen {
+      display: none;
+      animation: fade .4s ease;
+    }
+
+    .screen.active { display: block; }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      min-height: 640px;
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      align-items: end;
+      padding: clamp(28px, 6vw, 68px);
+      background:
+        linear-gradient(90deg, rgba(0,0,0,.94) 0%, rgba(0,0,0,.70) 55%, rgba(0,0,0,.28) 100%),
+        radial-gradient(circle at 78% 24%, rgba(229,9,20,.40), transparent 18rem),
+        linear-gradient(135deg, #252525, #090909);
+      border: 1px solid var(--border);
+    }
+
+    .hero-copy { max-width: 650px; }
+
+    .eyebrow {
+      color: var(--red);
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: .82rem;
+    }
+
+    h1 {
+      margin: 12px 0 10px;
+      font-size: clamp(2.7rem, 7vw, 5.7rem);
+      line-height: .95;
+      letter-spacing: -.06em;
+    }
+
+    .tagline {
+      font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 560px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 24px 0;
+      color: #ddd;
+    }
+
+    .meta span {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--soft);
+    }
+
+    .primary, .secondary {
+      border: 0;
+      border-radius: 8px;
+      padding: 13px 20px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .primary {
+      color: white;
+      background: var(--red);
+    }
+
+    .primary:hover { background: var(--red-dark); transform: translateY(-1px); }
+
+    .secondary {
+      color: white;
+      background: rgba(255,255,255,.16);
+    }
+
+    .secondary:hover { background: rgba(255,255,255,.24); }
+
+    .movie-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .scene-card, .choice-panel, .reveal-card {
+      border: 1px solid var(--border);
+      background: rgba(20,20,20,.92);
+      border-radius: 20px;
+    }
+
+    .scene-card {
+      min-height: 570px;
+      padding: clamp(24px, 5vw, 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 82% 12%, rgba(229,9,20,.18), transparent 16rem),
+        linear-gradient(145deg, #242424, #101010);
+    }
+
+    .scene-icon {
+      font-size: clamp(4rem, 10vw, 7rem);
+      margin-bottom: 24px;
+    }
+
+    .scene-number {
+      color: var(--red);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: .85rem;
+    }
+
+    .scene-title {
+      margin: 8px 0 20px;
+      font-size: clamp(2rem, 5vw, 3.8rem);
+      line-height: 1;
+    }
+
+    .story {
+      color: #e5e5e5;
+      font-size: clamp(1.05rem, 2vw, 1.32rem);
+      line-height: 1.65;
+      max-width: 650px;
+    }
+
+    .story p { margin: 0 0 14px; }
+
+    .choice-panel { padding: 24px; }
+
+    .choice-panel h2 {
+      margin: 0 0 18px;
+      font-size: 1.35rem;
+    }
+
+    .choices {
+      display: grid;
+      gap: 12px;
+    }
+
+    .choice {
+      width: 100%;
+      text-align: left;
+      color: white;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      line-height: 1.45;
+      transition: .2s ease;
+    }
+
+    .choice:hover {
+      border-color: var(--red);
+      transform: translateY(-2px);
+      background: #292929;
+    }
+
+    .choice.selected {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(229,9,20,.18);
+      background: #2c1719;
+    }
+
+    .choice small {
+      display: block;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .continue-row {
+      margin-top: 18px;
+      display: none;
+    }
+
+    .continue-row.show { display: block; }
+
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .poster {
+      min-height: 290px;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: left;
+      color: white;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.72)),
+        #1c1c1c;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: .22s ease;
+    }
+
+    .poster:hover {
+      transform: translateY(-5px) scale(1.01);
+      border-color: var(--red);
+    }
+
+    .poster .emoji { font-size: 3.4rem; }
+
+    .poster h3 {
+      margin: 0 0 7px;
+      font-size: 1.2rem;
+    }
+
+    .poster p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .ending {
+      min-height: 620px;
+      border-radius: 24px;
+      padding: clamp(28px, 6vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle, rgba(229,9,20,.17), transparent 22rem),
+        #050505;
+    }
+
+    .ending .emoji { font-size: 5rem; }
+
+    .ending blockquote {
+      margin: 30px auto;
+      max-width: 720px;
+      font-size: clamp(1.5rem, 4vw, 3rem);
+      line-height: 1.25;
+      font-weight: 800;
+    }
+
+    .the-end {
+      margin-top: 30px;
+      letter-spacing: .3em;
+      color: var(--muted);
+    }
+
+    .recommendations h2, .reveal h2 {
+      margin-bottom: 6px;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+    }
+
+    .sub {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .recommend-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 16px;
+      margin: 26px 0;
+    }
+
+    .mini-poster {
+      min-height: 210px;
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, #262626, #111);
+    }
+
+    .mini-poster .emoji { font-size: 2.8rem; }
+
+    .mini-poster h3 { margin: 28px 0 5px; }
+
+    .mini-poster p { color: var(--muted); margin: 0; }
+
+    .reveal-grid {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      gap: 24px;
+      margin: 24px 0;
+    }
+
+    .big-poster {
+      min-height: 430px;
+      border-radius: 18px;
+      padding: 28px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at top, rgba(229,9,20,.23), transparent 15rem),
+        linear-gradient(155deg, #272727, #0d0d0d);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .big-poster .emoji { font-size: 5rem; }
+
+    .big-poster h3 { font-size: 2rem; margin-bottom: 6px; }
+
+    .big-poster p { color: var(--muted); }
+
+    .reveal-card { padding: 24px; }
+
+    .fact {
+      padding: 17px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fact:last-child { border-bottom: 0; }
+
+    .fact-label {
+      display: block;
+      color: var(--muted);
+      font-size: .85rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 7px;
+    }
+
+    .fact strong {
+      font-size: 1.15rem;
+      line-height: 1.45;
+    }
+
+    .comparison {
+      margin-top: 30px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: .84rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      background: rgba(255,255,255,.04);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 860px) {
+      .movie-layout, .reveal-grid { grid-template-columns: 1fr; }
+      .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .recommend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .scene-card { min-height: 430px; }
+    }
+
+    @media (max-width: 520px) {
+      .app { width: min(100% - 20px, 1120px); padding-top: 14px; }
+      .topbar { align-items: flex-start; }
+      .poster-grid, .recommend-grid { grid-template-columns: 1fr; }
+      .hero { min-height: 560px; }
+      .poster { min-height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="logo">NETFLIX</div>
+      <div id="scenePill" class="scene-pill">Interactive Movie</div>
+    </header>
+
+    <div class="progress"><div id="progressBar"></div></div>
+
+    <section id="opening" class="screen active">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">Netflix Original</div>
+          <h1>Create Your Own Movie</h1>
+          <p class="tagline">Will Linh find where she belongs?</p>
+          <div class="meta">
+            <span>★★★★★</span>
+            <span>5 Scenes</span>
+            <span>Interactive</span>
+          </div>
+          <button class="primary" id="startBtn">▶ Start Watching</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="game" class="screen">
+      <div class="movie-layout">
+        <article class="scene-card">
+          <div>
+            <div id="sceneIcon" class="scene-icon">👩</div>
+            <div id="sceneNumber" class="scene-number">Scene 1</div>
+            <h2 id="sceneTitle" class="scene-title">Meet Linh</h2>
+            <div id="story" class="story"></div>
+          </div>
+        </article>
+
+        <aside class="choice-panel">
+          <h2 id="question">Continue the story</h2>
+          <div id="choices" class="choices"></div>
+          <div id="continueRow" class="continue-row">
+            <button id="continueBtn" class="primary">Continue Episode →</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="ending" class="screen">
+      <div class="ending">
+        <div id="endingEmoji" class="emoji"></div>
+        <div class="eyebrow">Netflix Original</div>
+        <h2 id="endingTitle" class="scene-title"></h2>
+        <blockquote id="endingQuote"></blockquote>
+        <p id="endingText" class="sub"></p>
+        <div class="the-end">THE END</div>
+        <div style="margin-top:28px">
+          <button id="recommendBtn" class="primary">See Recommendations</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="recommendations" class="screen recommendations">
+      <div class="eyebrow">Because you watched</div>
+      <h2 id="watchedTitle"></h2>
+      <p class="sub">You might also like...</p>
+      <div id="recommendGrid" class="recommend-grid"></div>
+      <button id="revealBtn" class="primary">🎬 Watch Behind the Scenes</button>
+    </section>
+
+    <section id="reveal" class="screen reveal">
+      <div class="eyebrow">Behind the Scenes</div>
+      <h2>Your Movie Revealed</h2>
+      <p class="sub">The same human need can be expressed through very different brand narratives.</p>
+
+      <div class="reveal-grid">
+        <div class="big-poster">
+          <div id="revealEmoji" class="emoji"></div>
+          <div>
+            <div class="eyebrow">Your Netflix Original</div>
+            <h3 id="revealTitle"></h3>
+            <p id="revealTagline"></p>
+          </div>
+        </div>
+
+        <div class="reveal-card">
+          <div class="fact">
+            <span class="fact-label">Character</span>
+            <strong>Linh, 27, new to the city</strong>
+          </div>
+          <div class="fact">
+            <span class="fact-label">Human Need</span>
+            <strong>Belonging</strong>
+          </div>
+          <div class="fact">
+            <span class="fact-label">Brand</span>
+            <strong id="revealBrand"></strong>
+          </div>
+          <div class="fact">
+            <span class="fact-label">Brand Narrative</span>
+            <strong id="revealNarrative"></strong>
+          </div>
+          <div class="fact">
+            <span class="fact-label">Brand Story</span>
+            <strong id="revealStory"></strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="comparison">
+        <table>
+          <thead>
+            <tr>
+              <th>Movie</th>
+              <th>Brand</th>
+              <th>Brand Narrative</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonBody"></tbody>
+        </table>
+      </div>
+
+      <div class="footer-actions">
+        <button id="restartBtn" class="primary">Create Another Movie</button>
+        <button id="samePathBtn" class="secondary">Replay This Movie</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const paths = {
+      place: {
+        emoji: "☕",
+        posterTitle: "The Familiar Place",
+        movieTitle: "A Seat Saved for Linh",
+        teaser: "A quiet café she passes every morning.",
+        brand: "Starbucks",
+        narrative: "Belonging begins when an unfamiliar place becomes your place.",
+        tagline: "Sometimes home begins with someone remembering your name.",
+        scene3: {
+          title: "The Familiar Place",
+          icon: "☕",
+          story: [
+            "The next morning, Linh walks into the café she passes every day.",
+            "She hesitates at the door.",
+            "Everyone already seems to know each other."
+          ],
+          question: "What happens next?",
+          choices: [
+            "The barista remembers her name.",
+            "Everyone in the café suddenly cheers.",
+            "Nobody notices she arrived."
+          ]
+        },
+        scene4: {
+          title: "A Small Invitation",
+          icon: "☕",
+          story: [
+            "A week later, Linh returns.",
+            "The barista smiles before she reaches the counter.",
+            "\"Morning, Linh.\""
+          ],
+          question: "How does the story move forward?",
+          choices: [
+            "A regular moves their bag and offers Linh a seat.",
+            "The café gives Linh a free drink and sends her home.",
+            "Linh buys coffee and leaves immediately."
+          ]
+        },
+        ending: {
+          title: "A Seat Saved for Linh",
+          quote: "\"You're late. We already ordered your coffee.\"",
+          text: "Several weeks later, Linh walks in without hesitating. Someone has saved her a seat.",
+          story: "Linh gradually becomes a recognised regular in a familiar place until the city begins to feel like home."
+        }
+      },
+
+      interest: {
+        emoji: "📷",
+        posterTitle: "The Saturday Walk",
+        movieTitle: "The Saturday Walk",
+        teaser: "A photography walk with strangers.",
+        brand: "Meetup",
+        narrative: "Belonging grows when people meet through something they already enjoy.",
+        tagline: "One shared interest can turn strangers into companions.",
+        scene3: {
+          title: "The Saturday Walk",
+          icon: "📷",
+          story: [
+            "Linh finds a small photography walk for beginners.",
+            "She arrives alone.",
+            "Everyone else seems to be talking already."
+          ],
+          question: "What happens next?",
+          choices: [
+            "Another beginner asks what Linh likes to photograph.",
+            "The organiser immediately gives Linh a trophy.",
+            "Linh follows the group without speaking."
+          ]
+        },
+        scene4: {
+          title: "One Shared View",
+          icon: "📷",
+          story: [
+            "The group stops near an old building.",
+            "Linh notices a reflection nobody else has seen.",
+            "She shows it to the person beside her."
+          ],
+          question: "How does the story move forward?",
+          choices: [
+            "They compare photos and continue walking together.",
+            "Everyone competes to prove whose photo is best.",
+            "Linh deletes her photo and goes home."
+          ]
+        },
+        ending: {
+          title: "The Saturday Walk",
+          quote: "\"It's my second time. You can walk with me.\"",
+          text: "At the next walk, Linh notices another newcomer standing alone and becomes the person who welcomes them.",
+          story: "Linh moves from outsider to community member through a shared interest and then extends that belonging to someone else."
+        }
+      },
+
+      identity: {
+        emoji: "🎧",
+        posterTitle: "One More Song",
+        movieTitle: "One More Song",
+        teaser: "A collaborative local playlist.",
+        brand: "Spotify",
+        narrative: "Belonging happens when something personal becomes something shared.",
+        tagline: "A song can say what a stranger cannot.",
+        scene3: {
+          title: "One More Song",
+          icon: "🎧",
+          story: [
+            "Linh finds a playlist called \"New to This City.\"",
+            "The songs remind her of home.",
+            "At the bottom, she sees an invitation to add one song."
+          ],
+          question: "What does Linh do?",
+          choices: [
+            "She adds the song she plays whenever she feels brave.",
+            "She chooses the most popular song online.",
+            "She closes the playlist without listening."
+          ]
+        },
+        scene4: {
+          title: "Someone Heard It",
+          icon: "🎧",
+          story: [
+            "A few days later, Linh hears her song playing in the building lobby.",
+            "Two neighbours are discussing the playlist.",
+            "One of them asks who added it."
+          ],
+          question: "How does Linh respond?",
+          choices: [
+            "She raises her hand and explains why the song matters.",
+            "She says nothing and leaves.",
+            "She tells them the playlist should only contain famous songs."
+          ]
+        },
+        ending: {
+          title: "One More Song",
+          quote: "\"That song feels exactly like this city at night.\"",
+          text: "Linh's private taste becomes part of a shared local soundtrack—and a reason to start talking.",
+          story: "Linh becomes a recognised contributor when a personal expression becomes something other people can share."
+        }
+      },
+
+      creation: {
+        emoji: "🧱",
+        posterTitle: "One Brick",
+        movieTitle: "One Brick",
+        teaser: "A community LEGO workshop.",
+        brand: "LEGO",
+        narrative: "Belonging means seeing that your contribution matters to something larger.",
+        tagline: "No single piece creates a neighbourhood.",
+        scene3: {
+          title: "One Brick",
+          icon: "🧱",
+          story: [
+            "Linh enters a community workshop.",
+            "People are building a model of their ideal neighbourhood.",
+            "There is one empty space on the table."
+          ],
+          question: "What does Linh create?",
+          choices: [
+            "One small piece representing what home means to her.",
+            "A giant tower that covers everyone else's work.",
+            "Nothing—she only watches."
+          ]
+        },
+        scene4: {
+          title: "Part of the Whole",
+          icon: "🧱",
+          story: [
+            "Someone asks where Linh's piece should go.",
+            "The group moves several sections to make space.",
+            "Her small idea changes the whole neighbourhood."
+          ],
+          question: "What happens next?",
+          choices: [
+            "The group connects Linh's piece to everyone else's.",
+            "Linh removes the other pieces so hers stands alone.",
+            "The group hides Linh's contribution at the back."
+          ]
+        },
+        ending: {
+          title: "One Brick",
+          quote: "\"It wouldn't be our neighbourhood without your piece.\"",
+          text: "Linh sees her contribution inside something none of them could have built alone.",
+          story: "Linh moves from observer to valued co-creator by contributing one meaningful piece to a shared whole."
+        }
+      },
+
+      purpose: {
+        emoji: "🌱",
+        posterTitle: "The Trail",
+        movieTitle: "The Trail We Share",
+        teaser: "A volunteer environmental project.",
+        brand: "Patagonia",
+        narrative: "Belonging can come from taking responsibility for something together.",
+        tagline: "A place becomes yours when you help protect it.",
+        scene3: {
+          title: "The Trail",
+          icon: "🌱",
+          story: [
+            "Linh joins a group restoring a walking trail.",
+            "She has never done this before.",
+            "The others hand her a pair of gloves."
+          ],
+          question: "What happens next?",
+          choices: [
+            "Someone shows her how to help and works beside her.",
+            "The group tells her beginners should only watch.",
+            "Linh takes a photo and leaves."
+          ]
+        },
+        scene4: {
+          title: "The Work Continues",
+          icon: "🌱",
+          story: [
+            "By afternoon, the group has cleared a damaged section.",
+            "They stop to look at what they have changed together.",
+            "Someone asks whether Linh will return next month."
+          ],
+          question: "How does Linh respond?",
+          choices: [
+            "She says yes and volunteers for the next section.",
+            "She asks whether volunteers receive a discount.",
+            "She says she only joined for one social media post."
+          ]
+        },
+        ending: {
+          title: "The Trail We Share",
+          quote: "\"We saved this section for you.\"",
+          text: "Months later, Linh recognises the group on the trail and joins without waiting to be invited.",
+          story: "Linh becomes an active steward of the place by taking responsibility alongside people who share her values."
+        }
+      }
+    };
+
+    const screens = {
+      opening: document.getElementById("opening"),
+      game: document.getElementById("game"),
+      ending: document.getElementById("ending"),
+      recommendations: document.getElementById("recommendations"),
+      reveal: document.getElementById("reveal")
+    };
+
+    const scenePill = document.getElementById("scenePill");
+    const progressBar = document.getElementById("progressBar");
+    const sceneIcon = document.getElementById("sceneIcon");
+    const sceneNumber = document.getElementById("sceneNumber");
+    const sceneTitle = document.getElementById("sceneTitle");
+    const story = document.getElementById("story");
+    const question = document.getElementById("question");
+    const choices = document.getElementById("choices");
+    const continueRow = document.getElementById("continueRow");
+    const continueBtn = document.getElementById("continueBtn");
+
+    let scene = 1;
+    let selectedPath = null;
+    let selectedChoice = null;
+
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove("active"));
+      screens[name].classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateProgress(value, label) {
+      progressBar.style.width = value + "%";
+      scenePill.textContent = label;
+    }
+
+    function setStory(lines) {
+      story.innerHTML = lines.map(line => `<p>${line}</p>`).join("");
+    }
+
+    function setChoices(items, callback) {
+      choices.innerHTML = "";
+      continueRow.classList.remove("show");
+      selectedChoice = null;
+
+      items.forEach((item, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice";
+        button.textContent = item;
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".choice").forEach(btn => btn.classList.remove("selected"));
+          button.classList.add("selected");
+          selectedChoice = index;
+          continueRow.classList.add("show");
+          callback(index);
+        });
+        choices.appendChild(button);
+      });
+    }
+
+    function renderScene1() {
+      scene = 1;
+      updateProgress(20, "Scene 1 of 5");
+      sceneIcon.textContent = "👩";
+      sceneNumber.textContent = "Scene 1";
+      sceneTitle.textContent = "Meet Linh";
+      setStory([
+        "<strong>Linh, 27.</strong>",
+        "New city.",
+        "First management job.",
+        "Knows nobody outside work."
+      ]);
+      question.textContent = "Continue the story";
+      setChoices(["Continue Episode →"], () => {});
+      continueBtn.textContent = "Continue";
+    }
+
+    function renderScene2() {
+      scene = 2;
+      updateProgress(40, "Scene 2 of 5");
+      sceneIcon.textContent = "🌧️";
+      sceneNumber.textContent = "Scene 2";
+      sceneTitle.textContent = "Friday Night";
+      setStory([
+        "Friday night.",
+        "Everyone seems busy.",
+        "Linh scrolls through photos of friends laughing together.",
+        "She wonders if this city will ever feel like home."
+      ]);
+      question.textContent = "What should Linh do tomorrow?";
+      choices.innerHTML = "";
+      continueRow.classList.remove("show");
+
+      const grid = document.createElement("div");
+      grid.className = "poster-grid";
+
+      Object.entries(paths).forEach(([key, path]) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "poster";
+        card.innerHTML = `
+          <div class="emoji">${path.emoji}</div>
+          <div>
+            <h3>${path.posterTitle}</h3>
+            <p>${path.teaser}</p>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          selectedPath = key;
+          renderScene3();
+        });
+        grid.appendChild(card);
+      });
+
+      choices.appendChild(grid);
+    }
+
+    function renderScene3() {
+      scene = 3;
+      const path = paths[selectedPath];
+      updateProgress(60, "Scene 3 of 5");
+      sceneIcon.textContent = path.scene3.icon;
+      sceneNumber.textContent = "Scene 3";
+      sceneTitle.textContent = path.scene3.title;
+      setStory(path.scene3.story);
+      question.textContent = path.scene3.question;
+      setChoices(path.scene3.choices, () => {});
+      continueBtn.textContent = "Continue Episode →";
+    }
+
+    function renderScene4() {
+      scene = 4;
+      const path = paths[selectedPath];
+      updateProgress(80, "Scene 4 of 5");
+      sceneIcon.textContent = path.scene4.icon;
+      sceneNumber.textContent = "Scene 4";
+      sceneTitle.textContent = path.scene4.title;
+      setStory(path.scene4.story);
+      question.textContent = path.scene4.question;
+      setChoices(path.scene4.choices, () => {});
+      continueBtn.textContent = "Continue Episode →";
+    }
+
+    function renderScene5() {
+      scene = 5;
+      updateProgress(100, "Scene 5 of 5");
+      const path = paths[selectedPath];
+      document.getElementById("endingEmoji").textContent = path.emoji;
+      document.getElementById("endingTitle").textContent = path.ending.title;
+      document.getElementById("endingQuote").textContent = path.ending.quote;
+      document.getElementById("endingText").textContent = path.ending.text;
+      showScreen("ending");
+    }
+
+    function renderRecommendations() {
+      const chosen = paths[selectedPath];
+      document.getElementById("watchedTitle").textContent = chosen.movieTitle;
+      const grid = document.getElementById("recommendGrid");
+      grid.innerHTML = "";
+
+      Object.entries(paths)
+        .filter(([key]) => key !== selectedPath)
+        .forEach(([key, path]) => {
+          const card = document.createElement("div");
+          card.className = "mini-poster";
+          card.innerHTML = `
+            <div class="emoji">${path.emoji}</div>
+            <h3>${path.movieTitle}</h3>
+            <p>${path.tagline}</p>
+          `;
+          grid.appendChild(card);
+        });
+
+      updateProgress(100, "Movie Complete");
+      showScreen("recommendations");
+    }
+
+    function renderReveal() {
+      const path = paths[selectedPath];
+      document.getElementById("revealEmoji").textContent = path.emoji;
+      document.getElementById("revealTitle").textContent = path.movieTitle;
+      document.getElementById("revealTagline").textContent = path.tagline;
+      document.getElementById("revealBrand").textContent = path.brand;
+      document.getElementById("revealNarrative").textContent = path.narrative;
+      document.getElementById("revealStory").textContent = path.ending.story;
+
+      const body = document.getElementById("comparisonBody");
+      body.innerHTML = "";
+      Object.values(paths).forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.emoji} ${item.movieTitle}</td>
+          <td>${item.brand}</td>
+          <td>${item.narrative}</td>
+        `;
+        body.appendChild(row);
+      });
+
+      scenePill.textContent = "Behind the Scenes";
+      showScreen("reveal");
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      showScreen("game");
+      renderScene1();
+    });
+
+    continueBtn.addEventListener("click", () => {
+      if (scene === 1) renderScene2();
+      else if (scene === 3) renderScene4();
+      else if (scene === 4) renderScene5();
+    });
+
+    document.getElementById("recommendBtn").addEventListener("click", renderRecommendations);
+    document.getElementById("revealBtn").addEventListener("click", renderReveal);
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      selectedPath = null;
+      selectedChoice = null;
+      updateProgress(0, "Interactive Movie");
+      showScreen("opening");
+    });
+
+    document.getElementById("samePathBtn").addEventListener("click", () => {
+      showScreen("game");
+      renderScene3();
+    });
+  </script>
+</body>
+</html>
